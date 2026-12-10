@@ -96,3 +96,4 @@ A frame bound by a clock the port did not mean to set looks like a hard limit. I
 - **One cost across every archived session**, when it depends on something that only grows (a cache folder): it shows growth faster than counting.
 - **Check how the other port turns a mechanism on, not only its code.** LOTR ran for months without LEGO Star Wars' measured settings, which lived in its player profile: turned on, ×1.42 frames/s in a level.
 - **Before proposing an idea, grep the log for its switch.** An idea ranked "never tried" had been measured (no gain) weeks before.
+- **Before pricing a cut, check that its code runs in the default configuration.** A full-screen copy made every frame "for frames held while shaders compile" looked like 0.3-0.5 ms to save; it runs only when the wait for shaders is switched off, and the default waits. Nothing to cut.

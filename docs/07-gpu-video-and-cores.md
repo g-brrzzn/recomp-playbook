@@ -162,7 +162,21 @@ In handheld, many small file writes on the SD card stalled GPU submits: the GPU 
 - **Change:** each cache (Mesa's GLSL entries through `-Wl,--wrap=disk_cache_put,--wrap=disk_cache_get`; the port's saved programs) is one append-only file: zlib level 1, a CRC per record, 256 KB appends every 15 s and on focus loss, a torn tail cut at open.
 - **Measured (console, handheld, in-session A/B, a new player's first session):** stuck submits 0.59 against 4.29 s a minute. The saved programs read in about 3 s at boot instead of about 90 s.
 - **The port's own debug log is not free:** ~1 MB a minute in ~1 KB writes kept the card busy 16-35 s a minute. Batch it, and leave it off in releases.
+- **The same change in LEGO Star Wars** (console, handheld, runs 134-136): stuck submits 0 s in 6 pack phases against 0-2.6 s in 5 file phases. A boot with a full cache queued its saved programs in 2.1 s against 48.1 s, and a new shader cost ~7 ms of card time against ~220 ms. The first launch moved 4,414 existing files into the packs once, in the background (about a minute of writes, 0.74 s of stuck submits); the old files stay, so going back is a switch. Batched log writes there: ~0.4 against ~5.5 s of card time a minute.
 - How the cause was shown: guide 06, "Provoke the suspect on purpose" and "Card traffic census".
+
+## A read buffer for the nvc0 translation file (LOTR, then LEGO Star Wars)
+
+Mesa reads the file of nouveau back-end translations kept on the card (`lsw_nvc0.bin`, 10-15 MB) through stdio, with newlib's 1 KB buffer: thousands of small reads through the card's file system at boot.
+- **Change:** `-Wl,--wrap=fopen`, and for that file only, opened for reading, `setvbuf(f, nullptr, _IOFBF, 256 << 10)`. Mesa is not rebuilt.
+- **Measured in LEGO Star Wars (console, 15 launches without against 2 with):** 0.18-0.22 against 0.040-0.043 ms per KB; 14.4 MB loaded in about 0.6 s. Any cache file read in small pieces at boot is worth the same check.
+
+## Cuts that measured nothing (LEGO Star Wars)
+
+What is left of a heavy handheld frame there is pixel shading (a bench there: a trivial pixel shader removes as much GPU time as no pixels at all), plus clears and copies that cost the same however they are issued. Two exact cuts tried against that, each as an A/B letter (run 137, 36 visits of 1300+ draws):
+- **The float constants of the two costliest full-screen post passes written into the shader as literals** (exact bits through `uintBitsToFloat`, so the compiler folds them; every draw used the variant): 2.11 against 2.06 ms and 1.53 against 1.52 ms. Those passes wait on texture reads and memory, not arithmetic.
+- **The 1:1 present blit with `GL_NEAREST` instead of `GL_LINEAR`:** 1.12 ms either way.
+- Frames/s +0.3 and +0.6 %, inside ±2.5 %. Before folding constants into a shader, check that its time goes to arithmetic (a bench with textures unbound tells).
 
 ## Internal resolution in handheld (LOTR)
 

@@ -47,6 +47,12 @@ LOTR (same studio, a later engine) reused LEGO Star Wars' runtime, GPU replay an
 - **Game text.** Replacing "Xbox 360" in the text needed the bytes the font uses: LOTR joins the words with U+00AC (the LEGO fonts' non-breaking space) in 38 of 39 lines, so LEGO Star Wars' needle (a plain space) caught one. The game keeps loaded text in an internal form: scan the disc files for the bytes, not memory.
 - **Where the speed came from:** the largest single gains were thread placement and clocks (guide 07), not generated-code changes.
 
+## Bringing LOTR's fixes back to LEGO Star Wars
+
+Measured again on the console, each behind its own letter or switch:
+- **Carried over:** the draw record zeroed over its head and tail only, FPCR writes skipped in the generated flush toggles, the shader-cache packs, batched card writes (guide 07). Their gains held.
+- **Did not carry over:** waiting on XAudio's driver without a timeout and giving its credit back gained in LOTR. In LEGO Star Wars it measured +4.8 %, −5.5 % and −7.0 % in three runs, and it stays off. A gain is a property of the game's load, not of the code: measure it again in each game.
+
 ## For original Xbox games (Manhunt)
 
 xboxrecomp already provides the runtime, the kernel and an NV2A renderer. Manhunt's own work was the post-recompile step (guide 03), the tests (guides 05 and 06) and PGO (guide 04). All of it applies to another Xbox game with the same recompiler.

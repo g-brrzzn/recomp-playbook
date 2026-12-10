@@ -19,7 +19,7 @@ Ryujinx.exe --no-gui --disable-docked-mode --skip-user-profiles-manager --ignore
 
 The port reads a button script (steps `<ms>:<button>[+<button>][:<hold>]`) from an environment variable and plays by itself. Together with an auto exit after N seconds, a run needs nobody around. The same script and the same NRO work in the emulator and on the console.
 
-LEGO also records what a tester plays and converts it into a script (`padrec_to_script.py`), and has a `speed max` step that lifts the frame limiter outside the menus.
+LEGO also records a console session's pad input and converts it into a script (`padrec_to_script.py`), and has a `speed max` step that lifts the frame limiter outside the menus.
 
 ### Scripts that wait for the game (RTCW)
 
@@ -130,3 +130,12 @@ After many map loads, Ryubing drew whole surfaces black (10-85 % of the pixels i
 ## The emulator's file system is not the card's (RTCW)
 
 The emulator reads the PC's disk. A change that cut RTCW's loads in the emulator from 18-30 s to 6-8 s (a larger read buffer, cheap seeks) left the console's unchanged, and what cost on the console (metadata requests for files that do not exist) cost little in the emulator (guide 12). Load times are a console measurement, like frame rate.
+
+## More from LOTR
+
+- **A change whose default path the emulator never takes** needs a test mode that forces it, and its log line must show it acting in the emulator before staging. One build would have changed nothing on the console: it turned itself off under a setting every console profile had.
+- **Keep each build's ELF under its own name** (a, b, c...) before running it; one name per day lost the ELF of an unexplained hang.
+- **One emulator at a time:** two instances share the emulated card, the settings file, the logs folder and the save; the second hangs at boot (0xE02) and one run can collect the other's logs.
+- **Menus:** Ryubing's frame captures of menus came back black or scrambled; check menu logic through log lines instead. A scripted path to a deep menu may need the gameplay state first (LOTR's Load Game screen is reached from the pause menu in a level, not from the title).
+- **Depth read back to the CPU is wrong in the emulator**; read render targets only with `glReadPixels`, twice after a `glFinish`.
+- **A picture change judged from the emulator's composite is noise** in most runs; judge from a framebuffer read of the scene or an exact check.

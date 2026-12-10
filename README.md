@@ -1,11 +1,12 @@
 # recomp-playbook
 
-A brief condensation of the techniques, tools and optimizations I used in my Nintendo Switch ports that worked. It is a collection of debugging techniques, optimizations and a few studies that may turn out to be useful.
+A brief condensation of the techniques, tools and optimizations that worked in these Nintendo Switch ports. It is a collection of debugging techniques, optimizations and a few studies that may turn out to be useful.
 
 The ports it comes from:
 
 - **Manhunt** (Xbox → Switch, with xboxrecomp).
 - **LEGO Star Wars: The Complete Saga** (Xbox 360 → Switch, with XenonRecomp).
+- **LEGO The Lord of the Rings** (Xbox 360 → Switch, with XenonRecomp; built on the LEGO Star Wars runtime). Its items are marked (LOTR).
 - **Return to Castle Wolfenstein**, single player ("RTCW": the open-source iortcw engine on the Switch, no recompiler).
 
 Each item says which port it came from, what was measured and where (console or emulator). Anything not verified is marked as such. Studies that brought no gain are here too, so nobody has to repeat them.
@@ -20,11 +21,11 @@ Each item says which port it came from, what was measured and where (console or 
 | [docs/04-pgo-on-switch.md](docs/04-pgo-on-switch.md) | PGO in a homebrew: counters streamed to the SD card, merging on the PC, pitfalls |
 | [docs/05-emulator-testing.md](docs/05-emulator-testing.md) | Headless Ryubing, scripted pad and scripts that wait for the game, per-level tests, per-level saves, shorter runs, same-game check, locating a crash from the Ryujinx log |
 | [docs/06-console-testing.md](docs/06-console-testing.md) | A/B kit, per-build logs, one session answering many questions, comparing only scenes of similar load, measured noise, profilers |
-| [docs/07-gpu-video-and-cores.md](docs/07-gpu-video-and-cores.md) | Handheld clock, real clocks and the CPU boost trap, fourth core, shader and translation caches, ZCULL, video through FFmpeg, movie tearing, resolve hand-over, GL calls that wait on the Switch's Mesa, GPU time per part of the frame and the GPU clock's scale, render resolution |
+| [docs/07-gpu-video-and-cores.md](docs/07-gpu-video-and-cores.md) | Handheld clock, real clocks and the CPU boost trap, fourth core, shader and translation caches, ZCULL, video through FFmpeg, movie tearing, resolve hand-over, GL calls that wait on the Switch's Mesa, GPU time per part of the frame and the GPU clock's scale, render resolution; handheld CPU and memory clocks, threads over cores, saved programs at boot, SD card writes, internal resolution in a recomp, pricing passes, Mesa's glthread, Xenos details the replay must emulate |
 | [docs/08-porting-another-game.md](docs/08-porting-another-game.md) | What carries over to another game, finding functions by signature, milestones |
 | [docs/09-pitfalls.md](docs/09-pitfalls.md) | Things that cost time |
 | [docs/10-licences.md](docs/10-licences.md) | What never goes in here, licences |
-| [docs/11-runtime-memory-and-threads.md](docs/11-runtime-memory-and-threads.md) | Guest memory map, reservations against commits, the console's mapping limit, the cooperative scheduler, busy cores and threads |
+| [docs/11-runtime-memory-and-threads.md](docs/11-runtime-memory-and-threads.md) | Guest memory map, reservations against commits, the console's mapping limit, the cooperative scheduler, busy cores and threads; thread identity, waits with no timeout, heap sizing, folders and file times, save containers, multi-stream XMA |
 | [docs/12-open-source-engine-ports.md](docs/12-open-source-engine-ports.md) | Porting an open-source engine: upstream kept untouched, game modules without `dlopen`, a controller on mouse menus, 16:9, settings, loads and saves on the SD card |
 
 ## Tools

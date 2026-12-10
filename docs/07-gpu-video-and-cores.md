@@ -8,7 +8,7 @@ A homebrew starts with the GPU at 307.2 MHz in handheld mode. The official confi
 - In LEGO, handheld was GPU-limited, and this clock became the default.
 - The call returns before the clock changes.
 - The IDs mean nothing on their own: `0x92220007` is another combination (memory at 1600 MHz). Not every one is open to an application: `0x00020002` (CPU 1224 MHz) was refused (`0x494`) in RTCW.
-- It costs battery and heat. Say so to players.
+- It costs battery and heat. The release notes say so.
 - An id Tech 3 GL1 renderer (RTCW) needed none of it: 1280×720 at 60 FPS with the GPU at 307.2 MHz, 5-7 ms of GPU a frame. Measure before raising clocks.
 
 **Read the clocks the system really runs, from the first session.** `clkrst` (`PcvModuleId_GPU`, `PcvModuleId_CpuBus`, `PcvModuleId_EMC`, `clkrstGetClockRate`) at start, after every change and every few seconds. A configuration's readback says what was asked, not what runs. For tests, `clkrstSetClockRate` sets a clock straight (it worked from an application); put it back on exit.
@@ -91,7 +91,7 @@ The player rotates three Y/U/V texture sets and rewrites one after D3D's fence s
 The 360 renders into EDRAM and "resolves" (copies) the result into a texture. In LEGO's renderer each resolve was a GPU copy: 4.7 ms of 29.3 ms of GPU time in heavy handheld frames (run 120).
 - **Change:** when a colour resolve copies a whole render target, from its origin into the origin of a destination as wide as the target, and the target is cleared right after, the target's storage is handed to the destination instead of copied; the target takes the destination's old storage, so the two alternate.
 - The render targets were 2,048 rows tall, so the destination samples through a view that sees only its rows: a Mesa edit adds a sampling height per texture object, used as the texture header's height. No shader changes.
-- **Measured on the console (run 121, A/B every 6 s in one session, 75 heavy frames per state):** GPU per heavy frame, median, 26.70 → 25.38 ms (−5 %); resolves 4.79 → 3.15 ms; FPS at 1,300+ draws 32.8 → 34.1. The tester saw nothing wrong; on by default since.
+- **Measured on the console (run 121, A/B every 6 s in one session, 75 heavy frames per state):** GPU per heavy frame, median, 26.70 → 25.38 ms (−5 %); resolves 4.79 → 3.15 ms; FPS at 1,300+ draws 32.8 → 34.1. No picture fault seen on the console; on by default since.
 - Judge the picture on the console: the emulator returned noise for resolved textures and looked dark with the change on.
 
 ## One tile instead of three (LEGO)
@@ -130,3 +130,66 @@ Found with the sampling profiler (guide 06), which names the waits; Mesa 20.1 fr
 - **Lower resolution cuts the GPU time less than the pixels:** at 90 %, 80 % and 75 % of 1280×720 (81 %, 64 % and 56 % of the pixels), RTCW's GPU time fell 15 %, 29 % and 36 % (measured with the GPU at 76.8 MHz). A setting, applied at the next video restart. Fix the clocks first: there it was not needed at all.
 - **The frame chain:** devkitPro's Mesa (`switch-mesa`, EGL platform patch) gives the window 3 buffers. When the GPU is the limit, `eglSwapInterval(0)` and waits before the swap change nothing.
 - **Where the frame waits:** the wait for a free window buffer comes at the next frame's first draw (`st_framebuffer_validate` → `nwindowDequeueBuffer`), so a timer per part of the frame puts it in the renderer, not in the swap.
+
+## Handheld CPU and memory clocks (LOTR)
+
+LOTR in handheld is limited by the CPU chain, not only the GPU.
+- **CPU 1785 MHz in handheld** (the docked clock), set through `clkrst` (`pcv` before firmware 8.0), as sys-clk does: +27.5 % frames/s in the open world against 1224 MHz (17.1 → 21.8 at ~5,930 draws, console); ~+30 % in the release's measures. A thermal guard drops it to 1020 MHz for the rest of the launch if the SoC passes 70 °C. It is an overclock for handheld: battery and heat; the release says so, and a switch turns it off.
+- **Memory 1600 MHz in handheld** (`apmSetPerformanceConfiguration(0x92220007)`): +5.1 % frames/s (console).
+- After a CPU gain, check whether the GPU became the ceiling: at full resolution the 1785 MHz clock gave +11.3 % only, because the GPU took over.
+
+## Threads over cores (LOTR)
+
+Measured in-session on the console, handheld:
+
+| Change | Result |
+|---|---|
+| Guest threads that do not touch the turn's state run beside the turn, not inside it | **+72.1 %** frames/s |
+| Free (non-guest) threads spread over cores 0-2 | **+30.8 %** |
+| The XAudio thread on core 3 | render thread's replay 40.5 → 33.0 ms |
+| Main and render threads allowed on core 3 too | **−1.7 %** (a loss: system work sits there) |
+| The ring's command walk moved off the turn, to core 3 | **−33 %** (the game waits for the walk anyway; the turn idled half the time, and core moves cost) |
+
+Core 3 helps work that nothing waits for, and hurts work on the critical chain.
+
+## Saved programs at boot: a cap (LOTR)
+
+Preparing every saved GL program at boot (~3,200 in a long-played cache) holds memory for programs most sessions never draw. A cap of 600 at boot freed ~150 MB of host memory with fewer compile hitches in play and no refused program (console). A switch builds them all.
+
+## SD card writes while the GPU works (LOTR)
+
+In handheld, many small file writes on the SD card stalled GPU submits: the GPU idle, and even a zero-timeout fence query blocked for seconds, so the whole GPU service stopped answering. Appends to one open file barely did.
+- **Change:** each cache (Mesa's GLSL entries through `-Wl,--wrap=disk_cache_put,--wrap=disk_cache_get`; the port's saved programs) is one append-only file: zlib level 1, a CRC per record, 256 KB appends every 15 s and on focus loss, a torn tail cut at open.
+- **Measured (console, handheld, in-session A/B, a new player's first session):** stuck submits 0.59 against 4.29 s a minute. The saved programs read in about 3 s at boot instead of about 90 s.
+- **The port's own debug log is not free:** ~1 MB a minute in ~1 KB writes kept the card busy 16-35 s a minute. Batch it, and leave it off in releases.
+- How the cause was shown: guide 06, "Provoke the suspect on purpose" and "Card traffic census".
+
+## Internal resolution in handheld (LOTR)
+
+When the handheld frame is limited by pixels, draw the 3D scene smaller and scale it up.
+- 3/4 a side: +3.8 to +7.6 % frames/s, and every guest thread's ns per call −4.1 % (less GPU contention).
+- 5/8 against 3/4: **+7.5 %** frames/s (90 % interval +1.4 to +13.5), the median frame unchanged, the gain in the slow frames. Default in LOTR's release; the HUD is scaled with the scene.
+- **Pitfall:** one rounding function for every guest edge (viewport, scissor, resolve rectangles, copies). The first version mapped the viewport as floats and the rest by nearest: passes drew 157 of 158 rows at 7/8, and a black band reached the bottom of the picture at 7/8 and 5/8. The emulator check ran only at 3/4, where every edge maps exactly. Check the picture at each scale's edges.
+
+## Price each pass before cutting (LOTR)
+
+- Price a cut from its own GPU stamps averaged over many frames, not by analogy: four dead depth clears were priced at ~1.1 ms a frame from other clears; their own passes cost 0.1 ms.
+- Know what a stamp holds: a stamp covers everything since the previous one.
+- **On this GPU a full-target clear costs about as much as a draw over it** (memory-bound; no compression on this Mesa path): turning clear rectangles into `glClearBuffer` gave nothing back.
+- Read the plan's own counters before building a cut against what a capture shows: the capture listed the G-buffer twice, and the plan already drew it once.
+- What priced cuts gave in LOTR, handheld: no sun shadows +12-16 %, no water-reflection render +6 %, G-buffer tile copies handed over as one per target −1.39 ms of GPU.
+
+## A `glGet` on the frame's path drains Mesa's glthread (LOTR)
+
+Under Mesa's glthread a `glGet*` cannot be queued: the calling thread waits until the worker has run everything before it. A helper that read the viewport, scissor and depth range back at every clear quad (~12 a frame) made 65 % of the render thread's waits `_mesa_glthread_finish` under `_mesa_marshal_GetIntegerv`. Reading the port's own shadow of those states instead cut the render thread's replay by 14 ms (console; 65,536 clear quads checked equal in the emulator). Grep the replay for `glGet` and `glIs*` calls; count `_mesa_glthread_finish` per GL call in the emulator to find the rest.
+
+## Xenos details the GL replay must emulate (LOTR)
+
+Each of these showed as a wrong picture or a hang, not as an error:
+- **Resolve exponent bias.** `RB_COPY_DEST_INFO` bits 16-21 scale every colour resolve by 2^bias (Xenia's `resolve.xesli`). LOTR copies its 7e3 HDR scene with +11 into a 16-bit target and reads it back expecting the scale; without it the picture was wrong.
+- **3D textures.** A cutscene composite grades the picture through a 64×32×16 volume LUT. The texture decoder refused 3D fetches and bound a dummy, so cutscenes came out black except the subtitles. Volumes now decode (Xenia's `Tiled3D`) into `GL_TEXTURE_3D`. Found by diffing the pixel shaders of a black frame against a good one; the black cutscenes had first been taken for video.
+- **A resolve never writes a block-compressed format.** A DXT1 fetch sized at 4 bytes a pixel spanned 16 MB, a resolve fell on one of its rows, and the texture became a black resolved target (black rocks). Block-compressed fetches no longer take resolved data.
+- **`IM_LOAD` copies the shader when the command processor reaches it.** The walk kept a vertex shader's address and read its bytes at each draw; the game re-patches the slot (vertex-fetch strides) as soon as the fence after the `IM_LOAD` passes, while later draws still run the copy. Draws across that boundary ran another stream's stride (stretched triangles in 200 of 6,032 frames; 0 of 6,000 with the copy taken at the walk). Emulate a packet that copies as a copy.
+- **Occlusion queries.** D3D polls the 32-byte sample-count record until the GPU overwrites its end marker 0xFFFFFEED; `EVENT_WRITE_ZPD` must write it (as Xenia does), or the polling thread spins.
+- **A fence polled from memory.** The ring was walked only from hooked D3D waits; `GetData` reads the fence memory itself, so 3 kicked dwords holding the query's fence were never walked and the thread spun forever. When a poll answers "not ready" and the ring holds unwalked work, walk it and ask again.
+- **Memexport copies.** The game moves resources inside its GPU heap with a memexport vertex shader (64 bytes a point). A replay with no memexport dropped the draw, the moved buffers kept stale bytes, and 91-99 % of the level's indexed draws read past their vertex buffers. Running that copy on the CPU when the walk records it took the over-reads to 0-2 %. A census of over-reads (indices × stride against the fetch size, one frame in 300) turned "garbled scene" into a number first.

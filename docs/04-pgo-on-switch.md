@@ -58,3 +58,5 @@ The counting build is much slower (LEGO: 227 ns per call against 151). Do not me
 - **Thread priority (LEGO):** the first version created the thread at priority 0x3F, which is not allowed. The thread never ran, and no file reached the card in 31 minutes. 0x3B is the lowest allowed. Log the creation result.
 - **The profile ages:** changed functions lose their counts ("coverage mismatch" warnings). Train again after large changes, and do PGO last, after the generated-code changes.
 - **Code grows:** in LEGO, 103.6 → 109.8 MB, and one object went from 8 to 104 hot/cold sections. That is normal.
+
+- **A generated-code change silently drops the profile (LOTR):** with warnings off (`-w`) the compiler says nothing when a function no longer matches its counts. A header change (four inline methods made empty) dropped the profile of 30 % of one unit's functions. After any change to the generated code, compile one unit without `-w` and count "profile ... mismatch" / "coverage mismatch" warnings; retrain when they appear (381 → 0 after retraining).

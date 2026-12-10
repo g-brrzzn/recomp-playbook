@@ -22,7 +22,7 @@ Things that cost time. Each has a short fix.
 | The emulator finds no controller | No player 1 configured | `--input-id-1 0` |
 | Restarting the game from inside fails in Ryubing | `appletRestartProgram` returns rc 19289 | One run per process |
 | Comparing two builds' FPS in the emulator | The script drifts: the same level had 335 to 573 draws per frame | Use the emulator only for "nothing broke"; speed on the console |
-| Holding a button at boot to switch modes does not work (LEGO) | The tester launches from sphaira, not the home menu | A second NRO with the option on |
+| Holding a button at boot to switch modes does not work (LEGO) | The NRO is launched from sphaira, not the home menu | A second NRO with the option on |
 | Multi-line text breaks in a shell command | Wrongly escaped `\n` in a heredoc | Write the script to a file, or `NL = chr(10)` in Python |
 | `git cherry-pick -q` fails | The option does not exist | Drop `-q` |
 | A crash in the emulator, and fixes built on guesses do nothing (LEGO) | The location was in the Ryujinx log all along | Read `PrintGuestStackTrace` and the registers, `addr2line` on the ELF (guide 05) |
@@ -32,6 +32,18 @@ Things that cost time. Each has a short fix.
 | A thread holds the turn forever after another exits (LEGO) | A resume put an exited thread back in the scheduler | Mark gone threads and refuse them; a watchdog (guide 11) |
 | A strong override is never called (LEGO) | Callers in the same generated file use a local alias | Hook a function whose callers are in other files (guide 07) |
 | A fix looks twice as fast in the emulator and is slower on the console (LEGO) | Emulator timing differs, e.g. the movie fence wait | Speed claims from the console only (guide 07) |
+| Save dates show 1/1/0 0:00 (LOTR) | `NtOpenFile` refused folders; `NtQueryDirectoryFile` was a stub | Open and list content folders (guide 11) |
+| Two ports list each other's saves (LOTR) | The runtime's save-data ID came along from the other port | Own ID, migration at first launch (guide 11) |
+| The sound heap fills; voices are never freed (LOTR) | Every guest thread had id 0 | One id per thread at KTHREAD+0x14C (guide 11) |
+| Sound stops for good after a few minutes (LOTR) | A NULL-timeout wait bounded by the scheduler; each timeout lost a credit | No limit at that call site (guide 11) |
+| Total silence, the cutscene frozen (LOTR) | `stwbrx` register stores emitted as memory stores | A pass that routes them to the handler (guide 03) |
+| One thread polls a job result forever (LOTR) | PCR+0 (TLS) left at 0: every thread shares one descriptor | Per-thread TLS block from the XEX header (guide 11) |
+| Black cutscenes (LOTR) | 3D textures refused | Decode volumes into `GL_TEXTURE_3D` (guide 07) |
+| Stretched triangles now and then (LOTR) | The vertex shader read at the draw, not copied at `IM_LOAD` | Copy at the walk (guide 07) |
+| A black band at the bottom at some internal scales (LOTR) | Edges rounded by different functions | One rounding function for every edge (guide 07) |
+| A test session answers no A/B question (LOTR) | Settings staged under a name the port does not read | Stage the whole file as the one the port reads (guide 06) |
+| A setting is ignored (LOTR) | A static initialiser read it before the settings file was loaded | Read settings lazily |
+| A new switch value is ignored (LOTR) | The parser takes only "1" | Its own parse for each new value |
 | A and B swapped with SDL on the Switch (RTCW) | SDL's built-in Switch mapping is by position, not by the label on the button | `SDL_GAMECONTROLLERCONFIG` with a mapping by label, set before SDL starts (guide 12) |
 | The system keyboard opens by itself and stays up (RTCW) | `SDL_StartTextInput` on the Switch shows the software keyboard | Do not call it; open the keyboard when a text field is clicked (guide 12) |
 | Timed pad scripts stop working after a menu change (RTCW) | What the script clicked moved (menus made 16:9) | Steps that wait for the game (guide 05) |

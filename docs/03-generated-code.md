@@ -93,6 +93,24 @@ A linker script (`hot_order.ld`) places the 2,042 most-sampled functions in 3.7 
 
 Without `-ffp-contract=off`, GCC may fuse a separate guest `fmul` and `fadd` into one FMA, which the original console would round twice. But XenonRecomp writes PowerPC's `fmadd` as `a * b + c` (9,019 sites), which is only fused because of that same default. The right fix is `fma()` for the fused forms **and** `-ffp-contract=off` for the rest. It changes game arithmetic, so it needs its own test. Found, not applied.
 
+## FPCR writes in the flush toggles (LOTR)
+
+XenonRecomp brackets VMX float operations with `enableFlushMode()` (the 360's VMX flushes denormals) and FPU operations with `disableFlushMode()`. Each change writes FPCR (`msr fpcr`), which serialises the core. LOTR's generated code holds ~67,000 such sites, and 3.74 % of the main thread's console samples sat at or just after an `msr fpcr`.
+- **Change:** a pass makes the toggles read a run-time mask; mask 0 leaves flush-to-zero off and never writes FPCR. Later a compile-time option empties the toggles altogether (the mask load itself still showed in the samples).
+- **Measured on the console:** main-thread CPU −4.0 to −4.6 %. Default; a switch restores the toggles.
+- **Cost:** VMX float operations keep denormals the 360 would flush. Nothing seen in LOTR's play since.
+
+## Hardware register stores emitted as memory stores (LOTR)
+
+The game drives its XMA contexts with byte-reversed stores (`stwbrx`) into the 360's register window (kick, lock and clear at 0x7FEA1800+). XenonRecomp emitted plain guest-memory stores there, so the decoder never saw a kick: total silence, and a cutscene camera frozen on the sound's clock. A pass rewrites those sites to call the runtime's register handler (3 sites in LOTR; LEGO Star Wars' generated code already did).
+- A second cause behind the same symptom: a function read a hardware register (the XMA context array address) once at boot and cached it; the decoder did not exist yet, the cached 0 made the game compute wrong context indices. The decoder now starts before that read.
+- **Finding it:** compare the other port's generated code at the same SDK function, and log every store into the register window that no handler takes.
+- In a new port: grep the generated code for stores whose address can fall in the 0x7Fxxxxxx window, and check each one reaches a handler.
+
+## A native replacement for the game's decompressor (LOTR)
+
+The game decompresses its data through its own routine. A native implementation of the same format, behind a switch, ran 3.2× faster on the console and cut the stutters it caused by 60 %. Hot, self-contained library code (decompression, hashing, memory copies) is worth checking first: its output can be compared byte for byte against the guest routine.
+
 ## Tried, no gain
 
 | Idea | Port | Result |

@@ -37,6 +37,16 @@ An inventory (`port_inventory.py`) lists every game address the runtime uses, by
 - **Speed:** LEGO's heavy scenes run near 30 FPS in handheld. A heavier game will run slower.
 - **Engine changes:** where the code changed, signatures miss, and each fix (loaders, jobs, streaming) has to be found again from the logs.
 
+## What LOTR showed, porting on top of LEGO Star Wars' runtime
+
+LOTR (same studio, a later engine) reused LEGO Star Wars' runtime, GPU replay and tools. What did not carry over by itself:
+- **Settings.** The other port's measured defaults lived in its player profile, not in code; LOTR ran without them for months (×1.42 frames/s once on).
+- **Identity.** The save-data application ID came along with the runtime (guide 11, "One save container per port").
+- **Heuristics.** A menu probe that flips the face buttons in menus fired on LOTR's in-game button prompts, flipping them every 1-2 s in story levels; it had been checked only in the title menus. Check a carried-over heuristic where it could misfire.
+- **Kernel calls the first game never made:** folders and directory listings (guide 11), multi-stream XMA (guide 11), register stores the recompiler emitted as memory stores (guide 03).
+- **Game text.** Replacing "Xbox 360" in the text needed the bytes the font uses: LOTR joins the words with U+00AC (the LEGO fonts' non-breaking space) in 38 of 39 lines, so LEGO Star Wars' needle (a plain space) caught one. The game keeps loaded text in an internal form: scan the disc files for the bytes, not memory.
+- **Where the speed came from:** the largest single gains were thread placement and clocks (guide 07), not generated-code changes.
+
 ## For original Xbox games (Manhunt)
 
 xboxrecomp already provides the runtime, the kernel and an NV2A renderer. Manhunt's own work was the post-recompile step (guide 03), the tests (guides 05 and 06) and PGO (guide 04). All of it applies to another Xbox game with the same recompiler.

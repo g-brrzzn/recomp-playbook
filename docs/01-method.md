@@ -29,7 +29,7 @@ In RTCW the emulator did rank CPU-side changes, measured another way:
 - Manhunt: `MANHUNT_MEMBASE_LOCAL=0`, `MANHUNT_GUEST_REGS=0`, `MANHUNT_APU_O3`, and `MANHUNT_PGO` (off when unset).
 - LEGO: "A/B letters" (`LSWTCS_ABSTATES=MAPX...`): each change is a letter that can be switched on or off within one session.
 
-When something breaks on the console, the tester turns a switch off instead of waiting for a new build. And an A/B does not need two builds.
+When something breaks on the console, a switch in the settings file turns the change off, with no new build. And an A/B does not need two builds.
 
 ## 3. Null control: measure your own noise
 
@@ -83,3 +83,16 @@ And one fix can hide another: the old path waited for the GPU by sleeping, so wh
 ## 10. Read the clocks before tuning
 
 A frame bound by a clock the port did not mean to set looks like a hard limit. In RTCW, two console sessions tuned the GPU (a faster configuration, lower resolutions, waits before the swap) while a CPU boost left on from the start held it at 76.8 MHz; a clock line in the log (guide 07) would have shown it in the first session. Log the clocks the system really runs from the first session, and read them before anything else.
+
+## 11. More rules from LOTR
+
+- **Provoke the suspect on purpose.** A per-minute correlation (small SD writes against stuck GPU submits) became a cause only when a switch produced the suspect in timed phases where nothing else happened (none / small files / appends).
+- **Census before cause.** Count the symptom over many frames (draws that read past their buffers, live allocations by caller, outcomes of a cache by kind) before reading code; the count then becomes the test for each fix.
+- **Count the layer above before blaming the one below** (guide 11: the voice that was never freed).
+- **Budget a chain by its wall time a frame, not its CPU alone.** An estimate of ~25 frames/s from the GPU's time gave ~21, because the main thread's frame was 48-52 ms of wall for ~42 ms of CPU.
+- **A blocked thread is over-sampled.** A sampling profiler put a lock wait at ~6.6 ms a frame; timers at the lock measured 1.8-2.9 ms. Size waits by timers, or by span minus CPU.
+- **Samples on a function's first instruction are code fetch**, not that instruction's cost: in one session 9.6 % of the main thread's guest-code samples sat there, and a "hot" counter load was 83 % at instruction 0.
+- **Quote host helpers by self time.** An inclusive share from scanned stacks picks up stale return addresses; use it only when its callees make sense.
+- **One cost across every archived session**, when it depends on something that only grows (a cache folder): it shows growth faster than counting.
+- **Check how the other port turns a mechanism on, not only its code.** LOTR ran for months without LEGO Star Wars' measured settings, which lived in its player profile: turned on, ×1.42 frames/s in a level.
+- **Before proposing an idea, grep the log for its switch.** An idea ranked "never tried" had been measured (no gain) weeks before.
